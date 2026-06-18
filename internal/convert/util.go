@@ -41,7 +41,8 @@ func lastLines(s string, n int) string {
 func printProgress(res Result) {
 	switch res.Status {
 	case StatusOK:
-		fmt.Printf("  ✓ %s  →  %s  (%s)\n", res.Job.Rel, humanize(res.OutSize), res.Elapsed.Round(time.Second))
+		fmt.Printf("  ✓ %s  →  %s  (fim %s, levou %s)\n",
+			res.Job.Rel, humanize(res.OutSize), res.FinishedAt.Format("15:04:05"), res.Elapsed.Round(time.Second))
 	case StatusSkip:
 		if res.Err != nil { // interrupted
 			fmt.Printf("  • %s  (%v)\n", res.Job.Rel, res.Err)

@@ -27,12 +27,14 @@ const (
 
 // Result is the outcome of converting one file.
 type Result struct {
-	Job     Job
-	Status  Status
-	Err     error
-	InSize  int64
-	OutSize int64
-	Elapsed time.Duration
+	Job        Job
+	Status     Status
+	Err        error
+	InSize     int64
+	OutSize    int64
+	StartedAt  time.Time
+	FinishedAt time.Time
+	Elapsed    time.Duration
 }
 
 // Options configures a Run.
@@ -69,6 +71,13 @@ func Run(ctx context.Context, jobs []Job, opts Options) ([]Result, error) {
 
 	var mu sync.Mutex // guards stdout progress lines
 
+	// onStart prints the start clock time the moment a file's conversion begins.
+	onStart := func(rel string, at time.Time) {
+		mu.Lock()
+		fmt.Printf("  ▶ %s  (início %s)\n", rel, at.Format("15:04:05"))
+		mu.Unlock()
+	}
+
 	for i, j := range jobs {
 		i, j := i, j
 		g.Go(func() error {
@@ -76,7 +85,7 @@ func Run(ctx context.Context, jobs []Job, opts Options) ([]Result, error) {
 				results[i] = Result{Job: j, Status: StatusSkip, Err: gctx.Err()}
 				return nil
 			}
-			res := runOne(gctx, opts, j)
+			res := runOne(gctx, opts, j, onStart)
 			mu.Lock()
 			printProgress(res)
 			mu.Unlock()
@@ -89,8 +98,7 @@ func Run(ctx context.Context, jobs []Job, opts Options) ([]Result, error) {
 	return results, ctx.Err()
 }
 
-func runOne(ctx context.Context, opts Options, j Job) Result {
-	start := time.Now()
+func runOne(ctx context.Context, opts Options, j Job, onStart func(string, time.Time)) Result {
 	res := Result{Job: j, Status: StatusFail}
 
 	if fi, err := os.Stat(j.Input); err == nil {
@@ -131,6 +139,12 @@ func runOne(ctx context.Context, opts Options, j Job) Result {
 	stderr := &cappedBuffer{limit: 64 << 10}
 	cmd.Stderr = stderr
 
+	started := time.Now()
+	res.StartedAt = started
+	if onStart != nil {
+		onStart(j.Rel, started)
+	}
+
 	runErr := cmd.Run()
 	if runErr != nil {
 		// Remove the partial temp file so a present output is always complete.
@@ -160,7 +174,8 @@ func runOne(ctx context.Context, opts Options, j Job) Result {
 		res.OutSize = fi.Size()
 	}
 	res.Status = StatusOK
-	res.Elapsed = time.Since(start)
+	res.FinishedAt = time.Now()
+	res.Elapsed = res.FinishedAt.Sub(started)
 	return res
 }
 
