@@ -180,7 +180,7 @@ Precedência: **flags de linha de comando > `.env`/ambiente > padrões**. Copie 
 | `FALLBACK_ON_FAILURE` | `-fallback` | `true` | cair para CPU se o backend falhar |
 | `VAAPI_DEVICE` | `-vaapi-device` | `/dev/dri/renderD128` | render node (Linux) |
 | `NICE` | `-nice` | `0` | prioridade de escalonamento (Unix) |
-| `LOG_DIR` | `-log-dir` | `<saída>/.logs` | logs de erro do ffmpeg |
+| `LOG_DIR` | `-log-dir` | `logs` | pasta de logs de erro (criada só se houver erro) |
 
 ### Backends por plataforma
 

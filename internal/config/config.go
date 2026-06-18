@@ -46,7 +46,7 @@ func Defaults() Config {
 		FallbackOnFailure: true,
 		VAAPIDevice:       "/dev/dri/renderD128",
 		Nice:              0,
-		LogDir:            "",
+		LogDir:            "logs",
 	}
 }
 

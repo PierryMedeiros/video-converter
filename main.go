@@ -71,7 +71,7 @@ func run() int {
 	}
 	logDir := cfg.LogDir
 	if logDir == "" {
-		logDir = filepath.Join(outputBase, ".logs")
+		logDir = "logs"
 	}
 
 	printHeader(cfg, sel, len(jobs), workers)
