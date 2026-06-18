@@ -12,7 +12,7 @@ import (
 //
 // Argument order is significant and fixed:
 //
-//	<global> <InputArgs (hwaccel/decode)> -i <input>
+//	<global> <DeviceArgs> <DecodeArgs> -i <input>
 //	<OutputArgs (codec/quality/preset)> <audio> <container> <output>
 //
 // We always pass -y because the runner writes to a fresh temporary ".part"
