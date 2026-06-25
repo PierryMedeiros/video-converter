@@ -82,6 +82,8 @@ func run() int {
 		Backend:     sel.Backend,
 		Codec:       cfg.Codec,
 		Quality:     cfg.Quality,
+		FPS:         cfg.FPS,
+		MaxHeight:   cfg.MaxHeight,
 		Intensity:   cfg.Intensity,
 		Threads:     threads,
 		VAAPIDevice: cfg.VAAPIDevice,
@@ -112,7 +114,25 @@ func printHeader(cfg *config.Config, sel *encoder.Selection, nJobs, workers int)
 	}
 	fmt.Printf("\nBackend: %s (%s)  |  Codec: %s  |  Qualidade: %d  |  Intensidade: %s  |  Workers: %d\n",
 		sel.Backend, sel.EncoderID, cfg.Codec, cfg.Quality, cfg.Intensity, workers)
+	fmt.Printf("Frame rate: %s  |  Escala: %s  |  Áudio: copiado (sem reencode)\n",
+		fpsLabel(cfg.FPS), scaleLabel(cfg.MaxHeight))
 	fmt.Printf("Convertendo %d arquivo(s) de %s\n\n", nJobs, cfg.InputDir)
+}
+
+// fpsLabel renders the frame-rate setting for the header (0 = unchanged).
+func fpsLabel(fps int) string {
+	if fps <= 0 {
+		return "original"
+	}
+	return fmt.Sprintf("%d fps", fps)
+}
+
+// scaleLabel renders the scaling setting for the header (0 = unchanged).
+func scaleLabel(h int) string {
+	if h <= 0 {
+		return "original"
+	}
+	return fmt.Sprintf("até %dp", h)
 }
 
 // defaultWorkers picks a sensible concurrency per backend. Hardware encoders

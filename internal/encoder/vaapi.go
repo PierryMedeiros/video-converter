@@ -1,5 +1,7 @@
 package encoder
 
+import "strings"
+
 // vaapi is the Linux VAAPI backend, used for AMD and Intel GPUs on Linux.
 // We use the robust software-decode + hwupload path (rather than full GPU
 // decode) because it works across drivers without format-negotiation surprises.
@@ -38,9 +40,12 @@ func (vaapi) DeviceArgs(s Spec) []string {
 func (vaapi) DecodeArgs(s Spec) []string { return nil }
 
 func (b vaapi) OutputArgs(s Spec) []string {
-	// Upload software frames to the GPU surface, then encode with constant QP.
+	// Any software scale/fps must run BEFORE the GPU upload (decode is software
+	// here), so they prefix the existing format=nv12,hwupload chain. Then encode
+	// with constant QP.
+	chain := append(softwareFilters(s), "format=nv12", "hwupload")
 	return []string{
-		"-vf", "format=nv12,hwupload",
+		"-vf", strings.Join(chain, ","),
 		"-c:v", b.EncoderID(s.Codec),
 		"-qp", itoa(qpFromQuality(s.Quality)),
 	}

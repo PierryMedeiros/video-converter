@@ -32,14 +32,14 @@ func (b nvenc) OutputArgs(s Spec) []string {
 	// VBR + -cq + -b:v 0 is the canonical NVENC constant-quality mode.
 	// -tune hq is supported across encoders/ffmpeg versions (uhq is newer and
 	// intentionally avoided for compatibility).
-	return []string{
+	return append(vfArgs(s),
 		"-c:v", b.EncoderID(s.Codec),
 		"-rc", "vbr",
 		"-cq", itoa(qpFromQuality(s.Quality)),
 		"-b:v", "0",
 		"-preset", nvencPreset(s.Intensity),
 		"-tune", "hq",
-	}
+	)
 }
 
 // nvencPreset maps intensity onto NVENC presets p1 (fastest) .. p7 (best).

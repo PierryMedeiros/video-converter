@@ -27,9 +27,9 @@ func (videotoolbox) DeviceArgs(s Spec) []string { return nil }
 func (videotoolbox) DecodeArgs(s Spec) []string { return []string{"-hwaccel", "videotoolbox"} }
 
 func (b videotoolbox) OutputArgs(s Spec) []string {
-	return []string{
+	return append(vfArgs(s),
 		"-c:v", b.EncoderID(s.Codec),
 		"-q:v", itoa(vtQualityFromQuality(s.Quality)),
 		"-allow_sw", "1",
-	}
+	)
 }

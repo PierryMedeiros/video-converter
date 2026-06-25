@@ -27,13 +27,13 @@ func (amf) DecodeArgs(s Spec) []string { return []string{"-hwaccel", "d3d11va"} 
 
 func (b amf) OutputArgs(s Spec) []string {
 	qp := qpFromQuality(s.Quality)
-	return []string{
+	return append(vfArgs(s),
 		"-c:v", b.EncoderID(s.Codec),
 		"-rc", "cqp",
 		"-qp_i", itoa(qp),
 		"-qp_p", itoa(clampInt(qp+3, 0, 51)),
 		"-quality", amfQuality(s.Intensity),
-	}
+	)
 }
 
 // amfQuality maps intensity onto AMF's quality preset.

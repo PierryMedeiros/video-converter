@@ -22,6 +22,33 @@ func TestDefaults(t *testing.T) {
 	if cfg.Intensity != encoder.IntensityBalanced || !cfg.FallbackOnFailure {
 		t.Errorf("unexpected defaults: %+v", cfg)
 	}
+	if cfg.FPS != 30 || cfg.MaxHeight != 1080 {
+		t.Errorf("unexpected fps/scale defaults: fps=%d scale=%d", cfg.FPS, cfg.MaxHeight)
+	}
+}
+
+func TestFPSAndScalePrecedence(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("FPS", "20")
+	t.Setenv("SCALE", "720")
+
+	// env overrides default
+	cfg, err := Load("", baseArgs())
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if cfg.FPS != 20 || cfg.MaxHeight != 720 {
+		t.Errorf("env did not apply: fps=%d scale=%d", cfg.FPS, cfg.MaxHeight)
+	}
+
+	// flag overrides env; 0 disables (keep source)
+	cfg, err = Load("", append(baseArgs(), "-fps", "0", "-scale", "1440"))
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if cfg.FPS != 0 || cfg.MaxHeight != 1440 {
+		t.Errorf("flag did not override env: fps=%d scale=%d", cfg.FPS, cfg.MaxHeight)
+	}
 }
 
 func TestPrecedenceFlagOverEnvOverDefault(t *testing.T) {
@@ -108,9 +135,9 @@ func TestValidationErrors(t *testing.T) {
 // test, restoring the original value afterwards.
 func clearEnv(t *testing.T) {
 	for _, k := range []string{
-		"INPUT_DIR", "OUTPUT_DIR", "BACKEND", "CODEC", "QUALITY", "INTENSITY",
-		"WORKERS", "THREADS", "EXTENSIONS", "OVERWRITE", "FALLBACK_ON_FAILURE",
-		"VAAPI_DEVICE", "NICE", "LOG_DIR",
+		"INPUT_DIR", "OUTPUT_DIR", "BACKEND", "CODEC", "QUALITY", "FPS", "SCALE",
+		"INTENSITY", "WORKERS", "THREADS", "EXTENSIONS", "OVERWRITE",
+		"FALLBACK_ON_FAILURE", "VAAPI_DEVICE", "NICE", "LOG_DIR",
 	} {
 		orig, had := os.LookupEnv(k)
 		os.Unsetenv(k)

@@ -45,7 +45,14 @@ Each backend implements `EncoderBackend` (see `backend.go`). The pure function `
 
 - **`DeviceArgs`** = encoder init that precedes `-i` and is needed even when probing (e.g. `-vaapi_device`).
 - **`DecodeArgs`** = hardware *decode* of the real input (e.g. `-hwaccel cuda`); real runs only — **probes must not apply it** (the probe source is synthetic software frames).
-- **`OutputArgs`** = codec + the single 0–100 quality knob mapped to the encoder's native control (`-crf`/`-cq`/`-global_quality`/`-qp`/`-q:v`) + preset/tune.
+- **`OutputArgs`** = optional software filters (`-vf`) + codec + the single 0–100 quality knob mapped to the encoder's native control (`-crf`/`-cq`/`-global_quality`/`-qp`/`-q:v`) + preset/tune.
+
+The optional video filters (frame-rate cap + downscale) live in `filters.go` and are built once,
+identically for every backend: `scale=-2:min(H\,ih)` (never upscales, keeps width even) and `fps=N`.
+Most backends prepend `vfArgs(s)`; VAAPI merges `softwareFilters(s)` ahead of its `format=nv12,hwupload`
+chain (decode is software there). They run only when `Spec.FPS`/`Spec.MaxHeight` are > 0, so the probe
+(which leaves them 0) and runs with `FPS=0`/`SCALE=0` add no `-vf`. The filters are software because no
+backend sets `-hwaccel_output_format`, so decoded frames are in system memory.
 
 Backend selection (`select.go`) filters by `runtime.GOOS` and presence in `ffmpeg -encoders`, then runs a
 **functional probe** (`probe.go`): a real 1-frame encode of a synthetic source. Presence is necessary but
@@ -82,7 +89,8 @@ not sufficient — the probe is what makes `auto` reliably skip a non-working GP
   stderr log will show it.
 - **VideoToolbox** supports H.264/HEVC only (no AV1) and constant quality only on Apple Silicon; we pass
   `-allow_sw 1` so it degrades gracefully.
-- **Docker image is CPU-only by design** — host GPU passthrough can't be baked into a portable image.
+- **`fps=N` can duplicate frames** for sub-N sources (the filter has no "min with source rate"); harmless
+  and the encoder dedups well. `scale` does guard against upscaling via `min(H,ih)`.
 
 ## Notes
 

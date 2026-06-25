@@ -67,6 +67,63 @@ func TestBuildArgsVAAPI_UsesDeviceAndHwupload(t *testing.T) {
 	}
 }
 
+func TestBuildArgsAppliesScaleAndFPS(t *testing.T) {
+	got, err := BuildArgs(Spec{
+		Backend: BackendCPU, Codec: CodecH264, Quality: 60, Intensity: IntensityBalanced,
+		FPS: 30, MaxHeight: 1080,
+		InputPath: "in.mkv", OutputPath: "out.mp4",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	i := slices.Index(got, "-vf")
+	if i == -1 || i+1 >= len(got) {
+		t.Fatalf("missing -vf in %v", got)
+	}
+	want := "scale=-2:min(1080\\,ih),fps=30"
+	if got[i+1] != want {
+		t.Errorf("filter chain = %q, want %q", got[i+1], want)
+	}
+	// The filter must precede the codec.
+	if i > slices.Index(got, "-c:v") {
+		t.Errorf("-vf must come before -c:v; got %v", got)
+	}
+}
+
+func TestBuildArgsNoFiltersWhenDisabled(t *testing.T) {
+	// FPS/MaxHeight default to 0 (keep source) -> no -vf at all. This is also the
+	// shape the functional probe relies on.
+	got, err := BuildArgs(Spec{
+		Backend: BackendNVENC, Codec: CodecH264, Quality: 60, Intensity: IntensityBalanced,
+		InputPath: "in.mp4", OutputPath: "out.mp4",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if slices.Contains(got, "-vf") {
+		t.Errorf("expected no -vf when fps/scale disabled; got %v", got)
+	}
+}
+
+func TestBuildArgsVAAPIMergesFiltersBeforeHwupload(t *testing.T) {
+	got, err := BuildArgs(Spec{
+		Backend: BackendVAAPI, Codec: CodecH264, Quality: 50, Intensity: IntensityBalanced,
+		FPS: 24, MaxHeight: 720,
+		InputPath: "in.mp4", OutputPath: "out.mp4",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	i := slices.Index(got, "-vf")
+	if i == -1 || i+1 >= len(got) {
+		t.Fatalf("missing -vf in %v", got)
+	}
+	want := "scale=-2:min(720\\,ih),fps=24,format=nv12,hwupload"
+	if got[i+1] != want {
+		t.Errorf("vaapi filter chain = %q, want %q", got[i+1], want)
+	}
+}
+
 func TestBuildArgsRejectsUnsupportedCodec(t *testing.T) {
 	_, err := BuildArgs(Spec{
 		Backend: BackendVideoToolbox, Codec: CodecAV1,

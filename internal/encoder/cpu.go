@@ -24,7 +24,8 @@ func (cpu) DeviceArgs(s Spec) []string { return nil }
 func (cpu) DecodeArgs(s Spec) []string { return nil }
 
 func (b cpu) OutputArgs(s Spec) []string {
-	args := []string{"-c:v", b.EncoderID(s.Codec)}
+	args := vfArgs(s)
+	args = append(args, "-c:v", b.EncoderID(s.Codec))
 	if s.Codec == CodecAV1 {
 		args = append(args, "-crf", itoa(av1CrfFromQuality(s.Quality)), "-preset", svtAV1Preset(s.Intensity))
 	} else {

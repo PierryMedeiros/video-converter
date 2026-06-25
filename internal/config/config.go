@@ -21,6 +21,8 @@ type Config struct {
 	Backend           encoder.Backend
 	Codec             encoder.Codec
 	Quality           int
+	FPS               int // cap output frame rate; 0 = keep source rate
+	MaxHeight         int // cap output height (px); 0 = keep source size
 	Intensity         encoder.Intensity
 	Workers           int // 0 = auto (per-backend default)
 	Threads           int // 0 = derived (CPU only)
@@ -38,6 +40,8 @@ func Defaults() Config {
 		Backend:           encoder.BackendAuto,
 		Codec:             encoder.CodecH264,
 		Quality:           60,
+		FPS:               30,
+		MaxHeight:         1080,
 		Intensity:         encoder.IntensityBalanced,
 		Workers:           0,
 		Threads:           0,
@@ -70,6 +74,8 @@ func Load(envPath string, args []string) (*Config, error) {
 	backend := fs.String("backend", string(base.Backend), "encoder backend: auto|cpu|nvenc|qsv|amf|vaapi|videotoolbox")
 	codec := fs.String("codec", string(base.Codec), "video codec: h264|hevc|av1")
 	quality := fs.Int("quality", base.Quality, "quality 0..100 (higher = better)")
+	fps := fs.Int("fps", base.FPS, "cap output frame rate, e.g. 30 (0 = keep source)")
+	scale := fs.Int("scale", base.MaxHeight, "cap output height in px, e.g. 1080 (0 = keep source)")
 	intensity := fs.String("intensity", string(base.Intensity), "light|balanced|max (speed vs machine usage)")
 	workers := fs.Int("workers", base.Workers, "concurrent ffmpeg jobs (0 = auto per backend)")
 	threads := fs.Int("threads", base.Threads, "ffmpeg CPU threads per job (0 = derived)")
@@ -90,6 +96,8 @@ func Load(envPath string, args []string) (*Config, error) {
 		Backend:           encoder.Backend(strings.ToLower(*backend)),
 		Codec:             encoder.Codec(strings.ToLower(*codec)),
 		Quality:           *quality,
+		FPS:               *fps,
+		MaxHeight:         *scale,
 		Intensity:         encoder.Intensity(strings.ToLower(*intensity)),
 		Workers:           *workers,
 		Threads:           *threads,
@@ -128,6 +136,9 @@ func (c *Config) validate() error {
 	if c.Workers < 0 || c.Threads < 0 {
 		return fmt.Errorf("workers and threads must be >= 0")
 	}
+	if c.FPS < 0 || c.MaxHeight < 0 {
+		return fmt.Errorf("fps and scale must be >= 0 (0 = keep source)")
+	}
 	if len(c.Extensions) == 0 {
 		return fmt.Errorf("at least one input extension is required")
 	}
@@ -145,6 +156,8 @@ func applyEnv(cfg *Config) {
 		cfg.Codec = encoder.Codec(strings.ToLower(v))
 	}
 	envInt("QUALITY", &cfg.Quality)
+	envInt("FPS", &cfg.FPS)
+	envInt("SCALE", &cfg.MaxHeight)
 	if v := os.Getenv("INTENSITY"); v != "" {
 		cfg.Intensity = encoder.Intensity(strings.ToLower(v))
 	}

@@ -26,11 +26,11 @@ func (qsv) DeviceArgs(s Spec) []string { return nil }
 func (qsv) DecodeArgs(s Spec) []string { return []string{"-hwaccel", "qsv"} }
 
 func (b qsv) OutputArgs(s Spec) []string {
-	args := []string{
+	args := append(vfArgs(s),
 		"-c:v", b.EncoderID(s.Codec),
 		"-global_quality", itoa(qpFromQuality(s.Quality)),
 		"-preset", qsvPreset(s.Intensity),
-	}
+	)
 	// -look_ahead (LA_ICQ) is reliably supported on h264_qsv; some builds
 	// reject it on hevc/av1, so only enable it for H.264.
 	if s.Codec == CodecH264 {

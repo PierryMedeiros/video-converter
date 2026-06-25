@@ -53,6 +53,8 @@ type Spec struct {
 	Quality     int // single 0..100 knob, higher = better visual quality
 	Intensity   Intensity
 	Threads     int // CPU -threads cap; 0 = ffmpeg default
+	FPS         int // cap output frame rate to this value; 0 = keep source rate
+	MaxHeight   int // cap output height (px), preserving aspect; 0 = keep source size
 	InputPath   string
 	OutputPath  string
 	VAAPIDevice string // Linux render node, e.g. /dev/dri/renderD128

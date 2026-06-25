@@ -43,6 +43,8 @@ type Options struct {
 	Backend     encoder.Backend
 	Codec       encoder.Codec
 	Quality     int
+	FPS         int
+	MaxHeight   int
 	Intensity   encoder.Intensity
 	Threads     int
 	VAAPIDevice string
@@ -122,6 +124,8 @@ func runOne(ctx context.Context, opts Options, j Job, onStart func(string, time.
 		Backend:     opts.Backend,
 		Codec:       opts.Codec,
 		Quality:     opts.Quality,
+		FPS:         opts.FPS,
+		MaxHeight:   opts.MaxHeight,
 		Intensity:   opts.Intensity,
 		Threads:     opts.Threads,
 		InputPath:   j.Input,
